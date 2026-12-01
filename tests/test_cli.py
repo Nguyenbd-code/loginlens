@@ -59,6 +59,7 @@ def test_detect_prints_alerts(tmp_path, capsys):
     text = capsys.readouterr().out
     assert "[CRITICAL] success_after_failures" in text
     assert "password_spray" in text
+    assert "MITRE ATT&CK: T1110.003 Brute Force: Password Spraying" in text
 
 
 def test_detect_json(tmp_path, capsys):
@@ -68,6 +69,7 @@ def test_detect_json(tmp_path, capsys):
     main(["detect", str(out), "--year", "2026", "--json"])
     alerts = json.loads(capsys.readouterr().out)
     assert {a["rule"] for a in alerts} == {"brute_force", "password_spray", "success_after_failures"}
+    assert all(a["mitre"] and a["mitre"][0]["id"].startswith("T1110") for a in alerts)
 
 
 def test_detect_clean_log(tmp_path, capsys):

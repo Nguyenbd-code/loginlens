@@ -2,8 +2,9 @@
 
 Usernames and other log fields are attacker-controlled (anyone can type
 "<script>" as an SSH username), so every value from the log goes through
-html.escape before it lands in the page. No JavaScript, no external files,
-so the report opens anywhere and can be hosted as a static page.
+html.escape before it lands in the page. No JavaScript and nothing loaded
+from outside (the only links are to MITRE ATT&CK pages), so the report opens
+anywhere and can be hosted as a static page.
 """
 
 from __future__ import annotations
@@ -141,6 +142,7 @@ th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; text-
 th, td { padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top }
 td.num { font-variant-numeric:tabular-nums; text-align:right } th.num { text-align:right }
 code { font:13px ui-monospace, Consolas, monospace }
+a { color:inherit; font:13px ui-monospace, Consolas, monospace; text-underline-offset:2px }
 .sev { display:inline-block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;
   padding:1px 8px; border-radius:99px; color:var(--surface) }
 .sev.critical { background:var(--crit) } .sev.high { background:var(--high) } .sev.medium { background:var(--med) } .sev.low { background:var(--low) }
@@ -177,14 +179,17 @@ def build_report(events: list[AuthEvent], alerts: list[Alert], source: str = "au
         rows = []
         for a in alerts:
             users = ", ".join(a.users[:3]) + (f" +{len(a.users) - 3} more" if len(a.users) > 3 else "")
+            mitre = "<br>".join(
+                f"<a href='{_e(t.url)}' title='{_e(t.name)} ({_e(t.tactic)})'>{_e(t.id)}</a>" for t in a.techniques
+            )
             rows.append(
                 f"<tr><td><span class='sev {_e(a.severity)}'>{_e(a.severity)}</span></td>"
                 f"<td>{_e(a.rule.replace('_', ' '))}</td><td><code>{_e(a.src_ip)}</code></td>"
                 f"<td>{_e(users)}</td><td>{a.start:%H:%M:%S} to {a.end:%H:%M:%S}</td>"
-                f"<td>{_e(a.summary)}</td></tr>"
+                f"<td>{_e(a.summary)}</td><td>{mitre}</td></tr>"
             )
         alerts_html = ("<div class='scroll'><table><thead><tr><th>Severity</th><th>Rule</th><th>Source IP</th>"
-                       "<th>Accounts</th><th>When</th><th>What happened</th></tr></thead><tbody>"
+                       "<th>Accounts</th><th>When</th><th>What happened</th><th>ATT&amp;CK</th></tr></thead><tbody>"
                        + "".join(rows) + "</tbody></table></div>")
     else:
         alerts_html = "<p class='empty'>No attacks detected.</p>"

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Callable, Hashable, Iterable, Optional
 
+from .mitre import Technique, techniques_for
 from .parser import FAILURE, SUCCESS, AuthEvent
 
 BRUTE_FORCE = "brute_force"
@@ -44,6 +45,10 @@ class Alert:
     count: int  # failed attempts that triggered the alert
     summary: str
 
+    @property
+    def techniques(self) -> tuple[Technique, ...]:
+        return techniques_for(self.rule)
+
     def to_dict(self) -> dict:
         return {
             "rule": self.rule,
@@ -54,6 +59,7 @@ class Alert:
             "end": self.end.isoformat(),
             "count": self.count,
             "summary": self.summary,
+            "mitre": [t.to_dict() for t in self.techniques],
         }
 
 

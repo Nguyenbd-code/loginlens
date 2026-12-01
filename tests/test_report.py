@@ -74,8 +74,18 @@ def test_report_puts_the_critical_alert_first(sample_html):
 
 
 def test_report_has_no_scripts_or_outside_requests(sample_html):
-    assert "<script" not in sample_html.lower()
-    assert "http://" not in sample_html and "https://" not in sample_html
+    page = sample_html.lower()
+    assert "<script" not in page
+    assert "<link" not in page and "<img" not in page and "@import" not in page
+    # the only outside URLs are plain links to MITRE ATT&CK pages
+    import re
+    for url in re.findall(r"https?://[^'\"\s<>]+", sample_html):
+        assert url.startswith("https://attack.mitre.org/techniques/"), url
+
+
+def test_report_links_alerts_to_mitre(sample_html):
+    assert "T1110.003" in sample_html
+    assert "https://attack.mitre.org/techniques/T1110/003/" in sample_html
 
 
 def test_attacker_controlled_usernames_are_escaped():

@@ -91,6 +91,8 @@ def format_alerts(alerts: list[Alert]) -> str:
         users = ", ".join(a.users[:3]) + (f" +{len(a.users) - 3} more" if len(a.users) > 3 else "")
         rows.append(f"[{a.severity.upper():<8}] {a.rule:<24} {a.src_ip:<16} {a.start:%Y-%m-%d %H:%M:%S}")
         rows.append(f"           {a.summary}  (accounts: {users})")
+        if a.techniques:
+            rows.append("           MITRE ATT&CK: " + ", ".join(f"{t.id} {t.name}" for t in a.techniques))
     return "\n".join(rows)
 
 

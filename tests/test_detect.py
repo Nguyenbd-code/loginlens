@@ -188,3 +188,11 @@ def test_break_in_names_the_compromised_account():
                  if a.rule == SUCCESS_AFTER_FAILURES)
     assert alert.users == (planted.compromised_user,)
     assert alert.end == planted.end
+
+
+def test_alerts_carry_mitre_techniques():
+    events = fails(12) + [ev(130, SUCCESS)]
+    by_rule = {a.rule: a for a in detect(events)}
+    assert [t.id for t in by_rule[BRUTE_FORCE].techniques] == ["T1110.001"]
+    assert [t.id for t in by_rule[SUCCESS_AFTER_FAILURES].techniques] == ["T1110.001", "T1078.003"]
+    assert by_rule[BRUTE_FORCE].to_dict()["mitre"][0]["id"] == "T1110.001"
