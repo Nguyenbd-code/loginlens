@@ -4,7 +4,7 @@ Find brute-force and password-spraying attacks in Linux SSH login logs.
 
 Every Linux server that's reachable from the internet gets SSH login attempts from strangers all day. Most of it is harmless background noise, but some of it is a real attack: someone guessing one account's password over and over, or trying a few common passwords across every account they can think of. LoginLens reads the server's login log (`/var/log/auth.log`), turns each line into a structured event, and pulls out the activity worth looking at.
 
-> **Status:** in progress. Parsing, detection, evaluation and the HTML report work; MITRE ATT&CK mapping is next (see [Roadmap](#roadmap)).
+**Live demo:** [the report for the included sample log](https://nguyenbd-code.github.io/loginlens/)
 
 ![LoginLens report showing a timeline of failed logins with three attacks highlighted](docs/report-screenshot.png)
 
@@ -28,15 +28,19 @@ Output on the included sample log:
 
 [CRITICAL] success_after_failures   203.0.113.135    2026-10-12 21:59:50
            'leilani' logged in after 36 failed attempts from this IP  (accounts: leilani)
+           MITRE ATT&CK: T1110.001 Brute Force: Password Guessing, T1078.003 Valid Accounts: Local Accounts
 [HIGH    ] password_spray           198.51.100.79    2026-10-12 15:52:31
            23 different accounts tried in 24 min  (accounts: alice, demo, dev +20 more)
+           MITRE ATT&CK: T1110.003 Brute Force: Password Spraying
 [MEDIUM  ] brute_force              203.0.113.45     2026-10-12 01:03:35
            60 failed passwords for 'root' in 3 min  (accounts: root)
+           MITRE ATT&CK: T1110.001 Brute Force: Password Guessing
 [MEDIUM  ] brute_force              203.0.113.135    2026-10-12 21:59:50
            36 failed passwords for 'leilani' in 2 min  (accounts: leilani)
+           MITRE ATT&CK: T1110.001 Brute Force: Password Guessing
 ```
 
-The break-in shows up twice on purpose: it was a brute force that worked, so it trips both rules, and the critical alert goes to the top.
+The break-in shows up twice on purpose: it was a brute force that worked, so it trips both rules, and the critical alert goes to the top. Each alert is tagged with its MITRE ATT&CK technique. Add `--json` for machine-readable output.
 
 For plain counts instead of alerts, use `summary`:
 
@@ -136,6 +140,18 @@ It exits with code 2 if anything is missed or falsely flagged, so it can run in 
 
 Usernames in an SSH log are whatever the attacker typed, so they can contain HTML. Every value from the log is escaped before it goes into the page, and a test feeds in a `<script>` username to make sure it comes out as plain text.
 
+**6. MITRE ATT&CK** ([`loginlens/mitre.py`](loginlens/mitre.py))
+
+[MITRE ATT&CK](https://attack.mitre.org/) is the standard catalog of attacker techniques. Every alert is tagged with the techniques it matches, so it lines up with how other security tools and reports describe the same activity:
+
+| Rule | Technique | Tactic |
+| --- | --- | --- |
+| Brute force | [T1110.001 Brute Force: Password Guessing](https://attack.mitre.org/techniques/T1110/001/) | Credential Access |
+| Password spraying | [T1110.003 Brute Force: Password Spraying](https://attack.mitre.org/techniques/T1110/003/) | Credential Access |
+| Success after failures | [T1110.001 Password Guessing](https://attack.mitre.org/techniques/T1110/001/) + [T1078.003 Valid Accounts: Local Accounts](https://attack.mitre.org/techniques/T1078/003/) | Credential Access, Initial Access |
+
+The IDs appear in `detect` output, in the `mitre` field of `--json`, and as links in the report.
+
 ## Running the tests
 
 ```bash
@@ -144,7 +160,7 @@ pytest
 
 The tests cover each log format the parser understands and the lines it should ignore, each detection rule's thresholds and edge cases (typos, slow attacks, timezones), an end-to-end check that detection finds every planted attack with no false alarms across 25 different generated logs, and the report (including escaping of hostile usernames).
 
-## Roadmap
+## What's done
 
 - [x] Parse SSH login lines from `auth.log`
 - [x] Generate sample logs with planted attacks and ground truth
@@ -152,4 +168,5 @@ The tests cover each log format the parser understands and the lines it should i
 - [x] Detection rules: brute force, password spraying, success after failures
 - [x] `evaluate` command to grade detection against ground truth
 - [x] HTML report with a timeline of attacks
-- [ ] Map findings to MITRE ATT&CK techniques
+- [x] Map findings to MITRE ATT&CK techniques
+- [x] Live demo on GitHub Pages
